@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Client Prisma généré et environnement Python du module ML
+    "lib/generated/**",
+    "m1/**",
   ]),
 ]);
 

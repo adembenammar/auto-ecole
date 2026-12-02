@@ -1,0 +1,11 @@
+# Dépendances du service ML seul (hébergement en ligne : Render, Railway…).
+# Versions identiques à celles qui ont entraîné le modèle (m1/modeles/*.joblib).
+fastapi==0.162.4
+uvicorn[standard]==0.54.0
+psycopg[binary]==3.3.8
+python-dotenv==1.2.4
+pydantic==2.14.3
+pandas==3.1.1
+numpy==2.5.4
+scikit-learn==1.9.1
+joblib==1.6.0

@@ -1,0 +1,436 @@
+// Schéma de la base de l'auto-école (cahier des charges §3 et §5).
+// Les dates « locales » de l'auto-école (AAAA-MM-JJTHH:MM) sont stockées en
+// timestamp sans fuseau ; la conversion se fait dans lib/donnees/depuis-base.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --- Énumérations ------------------------------------------------------------
+
+enum Role {
+  admin
+  moniteur
+  eleve
+}
+
+enum Boite {
+  manuelle
+  automatique
+}
+
+enum Categorie {
+  B
+  AAC
+  A2
+}
+
+/// F-13
+enum StatutEleve {
+  en_formation
+  attente_examen
+  permis_obtenu
+  abandon
+}
+
+/// F-32
+enum StatutLecon {
+  planifiee
+  effectuee
+  absence
+  annulation_tardive
+  annulee
+}
+
+enum EtatVehicule {
+  disponible
+  en_revision
+}
+
+enum ModePaiement {
+  carte
+  virement
+  especes
+  cheque
+}
+
+enum StatutDocument {
+  valide
+  a_verifier
+  manquant
+}
+
+enum CanalMessage {
+  email
+  sms
+  notification
+}
+
+enum StatutEnvoi {
+  ouvert
+  envoye
+  echec
+  /// Fournisseur non configuré : message écrit dans stockage/boite-envoi/ (développement)
+  local
+}
+
+enum TypeExamen {
+  code
+  conduite
+}
+
+enum ResultatExamen {
+  a_venir
+  reussi
+  echoue
+}
+
+enum TypeNotification {
+  alerte
+  info
+  succes
+}
+
+// --- Référentiel -------------------------------------------------------------
+
+/// Une seule ligne (id = 1) : réglages de l'auto-école.
+model Parametres {
+  id                      Int     @id @default(1)
+  nomAutoEcole            String
+  delaiAnnulationHeures   Int
+  moduleMLActif           Boolean
+  afficherEstimationEleve Boolean
+  heureOuverture          Int
+  heureFermeture          Int
+  heureFermetureSamedi    Int
+  dureeLeconMin           Int     @default(60)
+  telephone               String  @default("")
+  adresse                 String  @default("")
+  rappelVeille            Boolean @default(true)
+  rappelH2                Boolean @default(true)
+  /// Horaires par jour, lundi → samedi : [{ "ouverture": "08:00", "fermeture": "18:00" }, …]
+  horairesJours           Json?
+}
+
+model Utilisateur {
+  id                String    @id
+  prenom            String
+  nom               String
+  role              Role
+  email             String?   @unique
+  moniteurId        String?   @unique
+  moniteur          Moniteur? @relation(fields: [moniteurId], references: [id])
+  eleveId           String?   @unique
+  eleve             Eleve?    @relation(fields: [eleveId], references: [id])
+  /// Empreinte scrypt du mot de passe : « scrypt$sel$empreinte » (jamais le mot de passe en clair)
+  motDePasse        String?
+  actif             Boolean   @default(true)
+  derniereConnexion DateTime?
+
+  jetons JetonReinitialisation[]
+}
+
+/// Lien « mot de passe oublié » : seule l'empreinte SHA-256 du jeton est stockée.
+model JetonReinitialisation {
+  id            String      @id @default(cuid())
+  empreinte     String      @unique
+  utilisateurId String
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  expireLe      DateTime
+  utiliseLe     DateTime?
+}
+
+model Vehicule {
+  id                  String       @id
+  modele              String
+  boite               Boite
+  immatriculation     String       @unique
+  annee               Int
+  kilometrage         Int
+  prochaineRevisionKm Int
+  controleTechnique   DateTime     @db.Date
+  assurance           DateTime     @db.Date
+  heuresSemaine       Int
+  etat                EtatVehicule @default(disponible)
+
+  moniteurs       Moniteur[]
+  lecons          Lecon[]
+  creneauxLiberes CreneauLibere[]
+}
+
+model Moniteur {
+  id             String   @id
+  prenom         String
+  nom            String
+  heuresSemaine  Int
+  heuresContrat  Int
+  telephone      String
+  email          String   @unique
+  depuis         DateTime @db.Date
+  tauxReussite   Int
+  /// Disponibilités récurrentes : { "0": [[8, 12], [13, 18]], … } (0 = lundi)
+  disponibilites Json
+  /// Préférences de notification : { "n-resa": true, … }
+  preferences    Json     @default("{}")
+
+  vehiculeId String
+  vehicule   Vehicule @relation(fields: [vehiculeId], references: [id])
+
+  eleves           Eleve[]
+  lecons           Lecon[]
+  indisponibilites Indisponibilite[]
+  creneauxLiberes  CreneauLibere[]
+  utilisateur      Utilisateur?
+}
+
+/// Fiche de compétences, échelle fixe à 4 niveaux (F-34)
+model Competence {
+  id      String @id
+  libelle String
+  ordre   Int
+
+  niveaux NiveauCompetence[]
+}
+
+model Forfait {
+  id             String @id
+  libelle        String @unique
+  heuresIncluses Int
+  tarif          Int
+
+  eleves Eleve[]
+}
+
+// --- Élèves --------------------------------------------------------------------
+
+model Eleve {
+  id                    String      @id
+  prenom                String
+  nom                   String
+  telephone             String
+  email                 String      @unique
+  dateNaissance         DateTime    @db.Date
+  categorie             Categorie
+  boite                 Boite
+  dateInscription       DateTime    @db.Date
+  statut                StatutEleve @default(en_formation)
+  /// Heures décomptées avant l'historique enregistré dans l'application
+  heuresAvantHistorique Int         @default(0)
+  soldeDu               Int         @default(0)
+  /// Inscrit sur la liste d'attente des créneaux libérés
+  listeAttente          Boolean     @default(false)
+
+  forfaitId          String
+  forfait            Forfait  @relation(fields: [forfaitId], references: [id])
+  moniteurReferentId String
+  moniteurReferent   Moniteur @relation(fields: [moniteurReferentId], references: [id])
+
+  competences      NiveauCompetence[]
+  documents        Document[]
+  lecons           Lecon[]
+  paiements        Paiement[]
+  envois           Envoi[]
+  examens          Examen[]
+  suiviNiveaux     SuiviNiveau[]
+  scorePreparation ScorePreparation?
+  utilisateur      Utilisateur?
+
+  @@index([moniteurReferentId])
+}
+
+model NiveauCompetence {
+  eleveId      String
+  eleve        Eleve      @relation(fields: [eleveId], references: [id], onDelete: Cascade)
+  competenceId String
+  competence   Competence @relation(fields: [competenceId], references: [id])
+  /// 1 à 4
+  niveau       Int
+
+  @@id([eleveId, competenceId])
+}
+
+model Document {
+  id      String         @id @default(cuid())
+  eleveId String
+  eleve   Eleve          @relation(fields: [eleveId], references: [id], onDelete: Cascade)
+  nom     String
+  statut  StatutDocument
+  depotLe DateTime?      @db.Date
+  /// Nom du fichier déposé (ancien dépôt local : chemin relatif au dossier stockage/)
+  fichier String?
+  /// Contenu du fichier déposé, gardé en base pour fonctionner aussi en ligne (Vercel)
+  contenu  Bytes?
+  typeMime String?
+
+  @@unique([eleveId, nom])
+}
+
+// --- Planning ------------------------------------------------------------------
+
+model Lecon {
+  id           String      @id
+  debut        DateTime    @db.Timestamp(0)
+  dureeMin     Int         @default(60)
+  statut       StatutLecon @default(planifiee)
+  lieuRdv      String      @default("RDV agence")
+  /// Date de la réservation (variable du modèle d'absence)
+  reserveeLe   DateTime    @db.Date
+  deplacements Int         @default(0)
+  /// Présence confirmée par l'élève (bouton « Je confirme »)
+  confirmeeLe  DateTime?
+  commentaire  String?
+  /// Compétences à travailler, proposées au moniteur
+  aTravailler  String[]
+
+  eleveId    String
+  eleve      Eleve    @relation(fields: [eleveId], references: [id])
+  moniteurId String
+  moniteur   Moniteur @relation(fields: [moniteurId], references: [id])
+  vehiculeId String
+  vehicule   Vehicule @relation(fields: [vehiculeId], references: [id])
+
+
+  @@index([debut])
+  @@index([eleveId])
+  @@index([moniteurId, debut])
+  @@index([vehiculeId, debut])
+}
+
+model Indisponibilite {
+  id         String   @id @default(cuid())
+  moniteurId String
+  moniteur   Moniteur @relation(fields: [moniteurId], references: [id])
+  debut      DateTime @db.Timestamp(0)
+  dureeMin   Int
+  motif      String
+}
+
+model CreneauLibere {
+  id             String   @id @default(cuid())
+  moniteurId     String
+  moniteur       Moniteur @relation(fields: [moniteurId], references: [id])
+  vehiculeId     String
+  vehicule       Vehicule @relation(fields: [vehiculeId], references: [id])
+  debut          DateTime @db.Timestamp(0)
+  dureeMin       Int
+  elevesNotifies Int      @default(0)
+}
+
+// --- Prédictions (écrites par le service ML, lues par l'application) -----------
+
+model ScorePreparation {
+  eleveId                 String @id
+  eleve                   Eleve  @relation(fields: [eleveId], references: [id], onDelete: Cascade)
+  score                   Int
+  heuresRestantesEstimees Int
+  /// [{ "sens": "+", "texte": "…" }]
+  facteurs                Json
+}
+
+/// F-78 : suivi des modèles
+model ModeleML {
+  code       String  @id
+  nom        String
+  valeur     String
+  metrique   String
+  jauge      Int
+  couleur    String
+  seuil      String
+  version    String
+  entraineLe String
+  detail     String
+  /// faible, modérée ou élevée
+  derive     String
+  enService  Boolean
+}
+
+/// Retour des utilisateurs sur une prédiction (« utile » / « pas utile »)
+model RetourPrediction {
+  id     String   @id @default(cuid())
+  utile  Boolean
+  cible  String?
+  creeLe DateTime @default(now())
+}
+
+// --- Administratif -------------------------------------------------------------
+
+model Paiement {
+  id      String       @id @default(cuid())
+  eleveId String
+  eleve   Eleve        @relation(fields: [eleveId], references: [id])
+  date    DateTime     @db.Date
+  montant Int
+  mode    ModePaiement
+  objet   String
+
+  @@index([eleveId])
+}
+
+model ModeleMessage {
+  id     String       @id
+  nom    String
+  canal  CanalMessage
+  moment String
+  texte  String
+  actif  Boolean      @default(true)
+}
+
+model Envoi {
+  id           String       @id @default(cuid())
+  date         DateTime     @db.Timestamp(0)
+  eleveId      String
+  eleve        Eleve        @relation(fields: [eleveId], references: [id])
+  modele       String
+  canal        CanalMessage
+  statut       StatutEnvoi
+  /// Adresse e-mail ou numéro utilisé pour l'envoi réel
+  destinataire String?
+  /// Message d'erreur du fournisseur en cas d'échec
+  erreur       String?
+}
+
+/// Passage d'examen (code ou conduite) : c'est aussi la « vérité terrain » du modèle de réussite.
+model Examen {
+  id          String         @id @default(cuid())
+  eleveId     String
+  eleve       Eleve          @relation(fields: [eleveId], references: [id], onDelete: Cascade)
+  type        TypeExamen
+  date        DateTime       @db.Date
+  resultat    ResultatExamen @default(a_venir)
+  /// Fautes (code, sur 40) ou points (conduite, sur 31)
+  note        Int?
+  commentaire String?
+
+  @@index([eleveId, date])
+}
+
+/// Niveau moyen de l'élève (sur 4) enregistré à chaque leçon validée : courbe d'évolution de la fiche.
+model SuiviNiveau {
+  id      String   @id @default(cuid())
+  eleveId String
+  eleve   Eleve    @relation(fields: [eleveId], references: [id], onDelete: Cascade)
+  date    DateTime @db.Date
+  moyenne Float
+
+  @@index([eleveId, date])
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  role       Role
+  type       TypeNotification
+  titre      String
+  texte      String
+  creeLe     DateTime         @db.Timestamp(0)
+  lue        Boolean          @default(false)
+  /// Destinataire précis (sinon : tout le rôle, ex. l'administrateur)
+  eleveId    String?
+  moniteurId String?
+
+  @@index([role, creeLe])
+}

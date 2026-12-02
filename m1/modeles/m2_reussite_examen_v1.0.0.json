@@ -1,0 +1,41 @@
+{
+  "modele": "M2 – Préparation à l'examen",
+  "algorithme": "Régression logistique",
+  "version": "1.0.0",
+  "entraine_le": "2026-11-05",
+  "donnees": "Driver's License Test Scores Data (Kaggle, simulées) – 500 candidats",
+  "variables": [
+    "clignotants",
+    "priorites",
+    "vitesse",
+    "conduite_nuit",
+    "panneaux",
+    "volant",
+    "retroviseurs",
+    "assurance",
+    "stationnement",
+    "code",
+    "formation_niveau",
+    "reflexes_niveau"
+  ],
+  "variables_exclues": [
+    "genre",
+    "origine",
+    "tranche_age"
+  ],
+  "metriques_test": {
+    "AUC-ROC": 0.8848,
+    "Exactitude": 0.81,
+    "Précision": 0.7719,
+    "Rappel": 0.88,
+    "F1": 0.8224,
+    "Brier (calibration, plus bas = mieux)": 0.138
+  },
+  "seuil_mise_en_service": "AUC-ROC ≥ 0,75",
+  "en_service": true,
+  "equite_ecart_max": {
+    "genre": 0.004,
+    "origine": 0.017,
+    "tranche_age": 0.067
+  }
+}

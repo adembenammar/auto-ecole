@@ -1,26 +1,331 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-heading: var(--font-manrope), system-ui, sans-serif;
+  --radius-carte: 20px;
+  --shadow-carte: var(--ombre-carte);
+  --shadow-carte-survol: var(--ombre-carte-survol);
+  --shadow-flottante: var(--ombre-flottante);
+  --color-encre: var(--encre);
+  --color-nuit: #1b1446;
+  --color-surface: var(--surface);
+  --color-lien: var(--lien);
+  --color-lien-fort: var(--lien-fort);
+  --color-ligne: var(--ligne);
+  --color-ligne-forte: var(--ligne-forte);
+  --color-doux-jaune: var(--doux-jaune);
+  --color-doux-jaune-ligne: var(--doux-jaune-ligne);
+  --color-doux-jaune-texte: var(--doux-jaune-texte);
+  --color-doux-rouge: var(--doux-rouge);
+  --color-doux-rouge-ligne: var(--doux-rouge-ligne);
+  --color-doux-rouge-texte: var(--doux-rouge-texte);
+  --color-doux-vert: var(--doux-vert);
+  --color-doux-vert-texte: var(--doux-vert-texte);
+  --color-encre-2: var(--encre-2);
+  --color-violet: var(--violet);
+  --color-violet-fonce: var(--violet-fonce);
+  --color-corail: var(--corail);
+  --color-jaune: var(--jaune);
+  --color-menthe: var(--menthe);
+  --color-risque-eleve-bg: var(--risque-eleve-bg);
+  --color-risque-eleve-fg: var(--risque-eleve-fg);
+  --color-risque-moyen-bg: var(--risque-moyen-bg);
+  --color-risque-moyen-fg: var(--risque-moyen-fg);
+  --color-risque-faible-bg: var(--risque-faible-bg);
+  --color-risque-faible-fg: var(--risque-faible-fg);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /* Palette Auto-école (voir maquettes) */
+  --background: #f7f5ff;
+  --foreground: #1b1446;
+  --card: #ffffff;
+  --card-foreground: #1b1446;
+  --popover: #ffffff;
+  --popover-foreground: #1b1446;
+  --primary: #5b3fd9;
+  --primary-foreground: #ffffff;
+  --secondary: #ece8fb;
+  --secondary-foreground: #1b1446;
+  --muted: #efecfa;
+  --muted-foreground: #5e5880;
+  --accent: #e9e3ff;
+  --accent-foreground: #4529b8;
+  --destructive: #a3240e;
+  --border: #e6e1f7;
+  --input: #dcd6f2;
+  --ring: #5b3fd9;
+  --chart-1: #5b3fd9;
+  --chart-2: #ff6b4a;
+  --chart-3: #2ec4a0;
+  --chart-4: #ffc145;
+  --chart-5: #1b1446;
+  --radius: 0.75rem;
+  --sidebar: #1b1446;
+  --sidebar-foreground: #c7c2ea;
+  --sidebar-primary: #5b3fd9;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2e2566;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2e2566;
+  --sidebar-ring: #ffc145;
+
+  /* Couleurs adaptées au thème (clair) */
+  --surface: #ffffff;
+  --lien: #5b3fd9;
+  --lien-fort: #4529b8;
+  --ligne: #efecfa;
+  --ligne-forte: #c9c0ec;
+  --doux-jaune: #fff4d6;
+  --doux-jaune-ligne: #ffd978;
+  --doux-jaune-texte: #4a3500;
+  --doux-rouge: #ffe1da;
+  --doux-rouge-ligne: #edb6a8;
+  --doux-rouge-texte: #6e1f10;
+  --doux-vert: #ddf5ea;
+  --doux-vert-texte: #0b3b2e;
+  --ombre-carte: 0 1px 2px rgb(27 20 70 / 0.04), 0 4px 12px -2px rgb(27 20 70 / 0.06), 0 12px 32px -12px rgb(27 20 70 / 0.08);
+  --ombre-carte-survol: 0 2px 4px rgb(27 20 70 / 0.05), 0 12px 24px -6px rgb(27 20 70 / 0.1), 0 28px 56px -20px rgb(91 63 217 / 0.22);
+  --ombre-flottante: 0 4px 8px rgb(27 20 70 / 0.06), 0 24px 48px -12px rgb(27 20 70 / 0.22), 0 48px 96px -32px rgb(91 63 217 / 0.3);
+
+  /* Couleurs de marque */
+  --encre: #1b1446;
+  --encre-2: #3c3566;
+  --violet: #5b3fd9;
+  --violet-fonce: #4529b8;
+  --corail: #ff6b4a;
+  --jaune: #ffc145;
+  --menthe: #2ec4a0;
+
+  /* Pastilles de risque : fond / texte */
+  --risque-eleve-bg: #ffe1da;
+  --risque-eleve-fg: #a3240e;
+  --risque-moyen-bg: #fff0c7;
+  --risque-moyen-fg: #7a5300;
+  --risque-faible-bg: #ddf5ea;
+  --risque-faible-fg: #11704a;
+}
+
+/* Mode sombre : nuit profonde, aplats de marque inchangés */
+.dark {
+  --background: #0e0a24;
+  --foreground: #f1eeff;
+  --card: #18123d;
+  --card-foreground: #f1eeff;
+  --popover: #1d1648;
+  --popover-foreground: #f1eeff;
+  --primary: #6a4fe6;
+  --primary-foreground: #ffffff;
+  --secondary: #231b52;
+  --secondary-foreground: #f1eeff;
+  --muted: #231b52;
+  --muted-foreground: #aaa3d6;
+  --accent: #2a2163;
+  --accent-foreground: #d4caff;
+  --destructive: #ffb4a3;
+  --border: #2b2363;
+  --input: #3a3082;
+  --ring: #9d8bff;
+  --sidebar: #0a071c;
+  --sidebar-border: #221a50;
+  --sidebar-accent: #1d1648;
+
+  --surface: #18123d;
+  --lien: #b3a4ff;
+  --lien-fort: #d4caff;
+  --ligne: #251d58;
+  --ligne-forte: #4a3f99;
+  --encre-2: #cdc7ef;
+  --doux-jaune: rgb(255 193 69 / 0.12);
+  --doux-jaune-ligne: rgb(255 193 69 / 0.35);
+  --doux-jaune-texte: #ffd978;
+  --doux-rouge: rgb(255 107 74 / 0.14);
+  --doux-rouge-ligne: rgb(255 107 74 / 0.4);
+  --doux-rouge-texte: #ffb4a3;
+  --doux-vert: rgb(46 196 160 / 0.14);
+  --doux-vert-texte: #8ee8cf;
+  --ombre-carte: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.5);
+  --ombre-carte-survol: 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 24px 56px -24px rgb(106 79 230 / 0.45);
+  --ombre-flottante: 0 8px 16px rgb(0 0 0 / 0.35), 0 32px 64px -16px rgb(0 0 0 / 0.6), 0 48px 96px -32px rgb(106 79 230 / 0.4);
+  color-scheme: dark;
+}
+
+/* En sombre, les aplats « nuit » gardent un contour pour se détacher du fond */
+.dark .bg-encre {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09), var(--ombre-carte);
+}
+
+/* Graphiques recharts : grilles et axes suivent le thème */
+.recharts-cartesian-grid line {
+  stroke: var(--ligne);
+}
+.recharts-cartesian-axis-tick text {
+  fill: var(--muted-foreground);
+}
+.recharts-tooltip-cursor {
+  fill: var(--accent);
+  stroke: var(--ligne-forte);
+}
+.recharts-reference-line text {
+  fill: var(--doux-vert-texte);
+}
+.dark .recharts-reference-line line {
+  stroke: var(--menthe);
+}
+.recharts-line-dot {
+  fill: var(--surface);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+/* Respecte le réglage « réduire les animations » du système */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes apparaitre {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes glisser {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes degrade {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@keyframes deriver {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(40px, -30px) scale(1.08); }
+  66% { transform: translate(-30px, 25px) scale(0.95); }
+}
+@keyframes flotter {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes balancer {
+  0%, 85%, 100% { transform: rotate(0); }
+  88% { transform: rotate(14deg); }
+  91% { transform: rotate(-12deg); }
+  94% { transform: rotate(8deg); }
+  97% { transform: rotate(-4deg); }
+}
+
+@layer utilities {
+  .anim-flotter {
+    animation: flotter 4s ease-in-out infinite;
+  }
+  .anim-balancer {
+    animation: balancer 5s ease-in-out infinite;
+    transform-origin: 50% 10%;
+  }
+  /* Fine grille en pointillés pour les fonds décoratifs */
+  .grille-points {
+    background-image: radial-gradient(rgb(91 63 217 / 0.18) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .texte-degrade {
+    background-image: linear-gradient(100deg, var(--violet), var(--corail), var(--jaune), var(--corail), var(--violet));
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: degrade 8s ease-in-out infinite alternate;
+  }
+  /* Apparition en cascade des enfants directs (sections d'une page) */
+  .cascade > * {
+    animation: apparaitre 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .cascade-lignes > * {
+    animation: glisser 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .cascade > :nth-child(2), .cascade-lignes > :nth-child(2) { animation-delay: 60ms; }
+  .cascade > :nth-child(3), .cascade-lignes > :nth-child(3) { animation-delay: 120ms; }
+  .cascade > :nth-child(4), .cascade-lignes > :nth-child(4) { animation-delay: 180ms; }
+  .cascade > :nth-child(5), .cascade-lignes > :nth-child(5) { animation-delay: 240ms; }
+  .cascade > :nth-child(6), .cascade-lignes > :nth-child(6) { animation-delay: 300ms; }
+  .cascade > :nth-child(7), .cascade-lignes > :nth-child(7) { animation-delay: 360ms; }
+  .cascade > :nth-child(n + 8), .cascade-lignes > :nth-child(n + 8) { animation-delay: 420ms; }
+  /* Reflet lumineux qui balaie un bouton au survol */
+  .reflet {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .reflet::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .reflet:hover::after {
+    transform: translateX(120%);
+  }
+  .anim-deriver {
+    animation: deriver 18s ease-in-out infinite;
+  }
 }
